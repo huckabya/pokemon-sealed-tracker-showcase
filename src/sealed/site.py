@@ -26,6 +26,7 @@ from sealed.store import open_store
 
 TEMPLATE = Path(__file__).with_name("site_template.html")
 EPOCH = dt.date(2024, 1, 1)  # series dates are sent as day offsets from here
+DAILY_DAYS = 365  # history older than this is thinned to one point a week
 EVENTS_CSV = Path(__file__).resolve().parents[2] / "config" / "events.csv"
 
 
@@ -89,13 +90,14 @@ def payload(data_root, as_of: dt.date | None = None, public: bool = False,
     if not public:
         _add_ebay(con, d, ids, {p["id"]: p for p in products})
         _add_net(as_of, products, fees_path)
-    series: dict[str, list[list[float]]] = {}
+    points: dict[int, list[tuple[dt.date, int]]] = {}
     for pid, day, price in con.sql(f"""
         SELECT product_id, snapshot_date, price FROM v_price_series
         WHERE product_id IN ({ids}) AND snapshot_date <= {d}
         ORDER BY product_id, snapshot_date""").fetchall():
         if price is not None and math.isfinite(price):
-            series.setdefault(str(pid), []).append([(day - EPOCH).days, round(price, 2)])
+            points.setdefault(pid, []).append((day, round(price * 100)))
+    series = {str(pid): _encode(_thin(pts, as_of)) for pid, pts in points.items()}
 
     sets = [{"name": n, "published": p.isoformat() if p else None, "n": k, "med30": _r(m30), "med90": _r(m90),
              "cons": _r(c, 3), "dd": _r(dd), "lang": lang}
@@ -114,6 +116,23 @@ def payload(data_root, as_of: dt.date | None = None, public: bool = False,
         "products": products, "series": series, "sets": sets,
         "events": _events(events_path, as_of, products),
     }
+
+
+def _thin(points: list[tuple[dt.date, int]], as_of: dt.date) -> list[tuple[dt.date, int]]:
+    """Daily points for the last 365 days; before that, the last observed point of each Monday-to-Sunday week."""
+    cut = as_of - dt.timedelta(days=DAILY_DAYS)
+    weekly: dict[dt.date, tuple[dt.date, int]] = {}
+    for day, cents in points:
+        if day <= cut:
+            weekly[day - dt.timedelta(days=day.weekday())] = (day, cents)
+    return list(weekly.values()) + [p for p in points if p[0] > cut]
+
+
+def _encode(points: list[tuple[dt.date, int]]) -> list[list[int]]:
+    """[days, cents]: days[0] is the offset from EPOCH, each later entry the gap from the previous point."""
+    offsets = [(day - EPOCH).days for day, _ in points]
+    gaps = [offsets[0]] + [b - a for a, b in zip(offsets, offsets[1:])]
+    return [gaps, [cents for _, cents in points]]
 
 
 def _add_ebay(con, d: str, ids: str, by_id: dict) -> None:

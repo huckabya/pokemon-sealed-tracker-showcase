@@ -66,7 +66,7 @@
 
 * { box-sizing: border-box; }
 body { background: var(--plane); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
-.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 20px; padding-block: 20px 40px; display: grid; gap: 18px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 20px; padding-block: 20px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 @media (max-width: 560px) { .wrap { padding-inline: 16px; } }
 
 header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); }
@@ -93,8 +93,9 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible, a:focus-vi
 .kpi .hint { color: var(--muted); font-size: 12px; }
 .kpi.static { cursor: default; }
 
-.main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+#overview[hidden], #pvBody[hidden], #pvNotice[hidden] { display: none; }
+#pvNotice { margin: 0; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-wash); color: var(--ink); font-size: 16px; font-weight: 600; }
 .panel { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; }
 .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 16px 8px; }
 .panel-head h2 { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: 0.02em; text-transform: uppercase; margin: 0; }
@@ -107,10 +108,14 @@ table.list { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
 .list td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; white-space: nowrap; }
 .list tr.row { cursor: pointer; }
 .list tr.row:hover td { background: var(--accent-soft); }
-.list tr.row[aria-selected="true"] td { background: var(--accent-soft); }
-.list tr.row[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.list tr.row:focus { outline: none; }
+.list tr.row:focus td { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+.list tr.row:focus td:first-child { box-shadow: inset 2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+.list tr.row:focus td:last-child { box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
 .pname { font-weight: 600; white-space: normal; min-width: 180px; max-width: 290px; }
 .pmeta { color: var(--muted); font-size: 12px; font-weight: 400; }
+#pvAsOf { font-size: 14px; }
+.evhead { font-size: 15px; }
 .up { color: var(--up-text); }
 .down { color: var(--down-text); }
 .nil { color: var(--muted); }
@@ -121,29 +126,91 @@ table.list { width: 100%; border-collapse: collapse; font-variant-numeric: tabul
 .empty { padding: 28px 16px; color: var(--ink-2); }
 svg.spark { display: block; }
 
-.detail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
-@media (max-width: 980px) { .detail { position: static; } }
-.dhead { padding: 14px 16px 4px; display: grid; gap: 4px; }
-.dhead h2 { font-family: var(--display); font-weight: 600; font-size: 22px; line-height: 1.1; letter-spacing: 0.01em; margin: 0; text-wrap: balance; }
-.dhead .pmeta a { color: var(--accent); text-decoration: none; }
-.dhead .pmeta a:hover { text-decoration: underline; }
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; padding: 10px 16px 6px; }
-@media (max-width: 480px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.stat .k { color: var(--muted); font-size: 11.5px; }
-.stat .v { font-size: 17px; font-weight: 600; }
-.stat .s { color: var(--muted); font-size: 11.5px; }
-.chartbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 16px 0; }
-.chartbar .seg button { padding: 4px 10px; font-size: 12px; }
+.pvgrid { display: grid; gap: 16px; align-items: start; }
+.pvmain { display: grid; gap: 12px; min-width: 0; }
+#pvBack, #pvTabs { justify-self: start; }
+#pvTabs { flex-wrap: wrap; }
+.pvhead { display: grid; gap: 4px; }
+#pvHeadExtra:empty { display: none; }
+.pvside { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.pvhead h1 { font-family: var(--display); font-weight: 600; font-size: 30px; line-height: 1.1; letter-spacing: 0.01em; margin: 0; text-wrap: balance; }
+#pvMeta a { color: var(--accent); text-decoration: none; }
+#pvMeta a:hover { text-decoration: underline; }
+.pvprice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+#pvPrice { font-size: 34px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#pvChange { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pvcols { display: grid; gap: 12px; align-items: start; }
+#pvStats { padding: 4px 14px 12px; }
+#pvStats .stat { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
+#pvStats .s { grid-column: 1 / -1; }
+#pvStats .pmeta { padding-top: 10px; }
+#rail { display: none; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 4px; }
+.railrow { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: 8px; padding: 7px 10px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.railrow:hover, .railrow[aria-current="true"] { background: var(--accent-soft); }
+.railrow[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+.railrow:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.railrow[aria-current="true"]:focus { box-shadow: inset 0 0 0 2px var(--accent), inset 3px 0 0 var(--accent); }
+@media (forced-colors: active) {  /* box-shadow is not drawn here, so focus needs a real outline */
+  .list tr.row:focus { outline: 2px solid Highlight; outline-offset: -2px; }
+  .railrow[aria-current="true"] { outline: 3px solid CanvasText; outline-offset: -3px; }  /* the open row, focus elsewhere; a focused row takes the rule below */
+  .railrow:focus, .railrow[aria-current="true"]:focus { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@media (max-width: 640px) {  /* each list row becomes a card: name and price, set and flags, then the three changes and the sparkline */
+  .list thead { display: none; }
+  .list, .list tbody { display: block; }
+  .list tr.row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--grid); }
+  .list tr.row::before { content: ""; flex-basis: 100%; order: 1; }  /* line break after the price */
+  .list tr.row td { padding: 0; border-bottom: 0; text-align: left; white-space: normal; }
+  .list tr.row td:first-child { flex: 1 1 0; min-width: 0; padding-left: 0; }
+  .list tr.row td:nth-child(2) { flex: none; text-align: right; font-weight: 600; }
+  .list tr.row td:nth-child(n+3) { order: 2; }
+  .list tr.row td:nth-child(n+3):nth-child(-n+5) { white-space: nowrap; }
+  .list tr.row td:nth-child(n+3):nth-child(-n+5)::before { content: attr(data-label); color: var(--muted); font-size: 11px; margin-right: 5px; }
+  .list tr.row td:last-child { margin-left: auto; padding-right: 0; }
+  .pname { min-width: 0; max-width: none; }
+  .list tr.row:focus { box-shadow: inset 0 0 0 2px var(--accent); }
+  .list tr.row:focus td, .list tr.row:focus td:first-child, .list tr.row:focus td:last-child { box-shadow: none; }
+}
+.railrow .rn { grid-column: 1 / -1; font-weight: 600; }
+.railrow i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+@media (min-width: 980px) {
+  #rail { display: block; }
+  .pvgrid { grid-template-columns: 240px minmax(0, 1fr); }
+  .pvcols { grid-template-columns: minmax(0, 1fr) 300px; }
+  .pvhead:has(> #pvHeadExtra:not(:empty)) { grid-template-columns: minmax(0, 1fr) minmax(280px, 460px); column-gap: 24px; align-content: start; }
+  .pvhead:has(> #pvHeadExtra:not(:empty)) > :not(#pvHeadExtra) { grid-column: 1; }
+  .pvhead:has(> #pvHeadExtra:not(:empty)) > #pvHeadExtra { grid-column: 2; grid-row: 1 / span 4; align-self: start; }
+}
+.stat .k { color: var(--muted); font-size: 13.5px; }
+.stat .v { font-size: 19px; font-weight: 600; }
+.stat .s { color: var(--muted); font-size: 13.5px; }
 .chartbox { position: relative; padding: 4px 8px 8px; }
 .chartbox svg { display: block; width: 100%; height: auto; overflow: visible; }
 .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 6px 9px; box-shadow: 0 4px 14px rgba(0,0,0,0.10); font-size: 12px; white-space: nowrap; }
 .tip b { display: block; font-size: 14px; }
 .tip span { color: var(--ink-2); }
 .tip .tipev { display: block; max-width: 36ch; white-space: normal; }
-.ev line { stroke: var(--ink-2); stroke-width: 1; }
+.ev { cursor: pointer; }
 .ev circle { fill: var(--ink-2); stroke: var(--ink-2); stroke-width: 1.5; }
-.ev-community_rumor line { stroke-dasharray: 3 3; }
-.ev-community_rumor circle { fill: var(--surface); stroke-dasharray: 2 2; }
+.ev text { fill: var(--surface); font-size: 10px; font-weight: 600; pointer-events: none; }
+.ev-community_rumor circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 3 2; }
+.ev-community_rumor text { fill: var(--ink-2); }
+.ev-mixed .ring { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; pointer-events: none; }  /* confirmed, but includes a rumor */
+@media (forced-colors: active) { .ev-mixed .ring { stroke: CanvasText; stroke-dasharray: 3 2; } }  /* after the base rule, so it wins */
+.ev .evhit { fill: transparent; stroke: none; }
+.ev.sel .dot { stroke: var(--accent); stroke-width: 3; }
+#evCard { position: relative; margin: 0 16px 8px; padding: 10px 40px 10px 12px; border: 1px solid var(--hair); border-radius: 8px; }
+#evClose { position: absolute; top: 4px; right: 4px; font: inherit; color: var(--ink-2); background: none; border: 0; padding: 4px 8px; cursor: pointer; }
+.evitem + .evitem { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--grid); }
+.evitem b { display: block; }
+.evitem a { color: var(--accent); }
+.evlist { padding: 0 16px 8px; max-height: 260px; overflow-y: auto; }
+.evrow { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 1px 12px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--grid); border-left: 3px solid transparent; padding: 7px 0 7px 8px; cursor: pointer; }
+.evrow:hover { background: var(--accent-soft); }
+.evrow.rumor { border-left: 3px dashed var(--ink); }  /* the chart's rumor dot is dashed too */
+.evdate { grid-row: 1 / span 2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.evtitle { font-weight: 600; }
+.evmeta { color: var(--muted); font-size: 12.5px; }
 details.data { padding: 0 16px 14px; }
 details.data summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
 details.data table { margin-top: 8px; font-variant-numeric: tabular-nums; border-collapse: collapse; font-size: 12.5px; }
@@ -152,11 +219,13 @@ details.data td { padding: 2px 16px 2px 0; }
 .sets .body { padding: 4px 8px 12px; }
 .note { color: var(--muted); font-size: 12px; padding: 0 16px 12px; }
 
-footer.foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 28px; color: var(--ink-2); font-size: 12.5px; padding-top: 14px; border-top: 1px solid var(--hair); }
+footer.foot { display: grid; gap: 22px; color: var(--ink-2); font-size: 14.5px; padding-top: 14px; border-top: 1px solid var(--hair); }
 footer.foot h3 { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); margin: 0 0 6px; }
-footer.foot dl { margin: 0; display: grid; gap: 4px; }
+footer.foot dl { margin: 0; display: grid; gap: 4px; max-width: 75ch; }
 footer.foot dt { font-weight: 600; color: var(--ink); display: inline; }
+footer.foot dt::after { content: ":"; }
 footer.foot dd { margin: 0; display: inline; }
+footer.foot ul { margin: 4px 0 0; padding-left: 20px; }
 footer.foot p { margin: 0 0 6px; max-width: 70ch; }
 @media (prefers-reduced-motion: no-preference) { .list tr.row td { transition: background-color .12s; } }
 </style>
@@ -170,6 +239,53 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
     <div class="asof"><span id="asof"></span><span class="poc" id="mode"></span></div>
   </header>
 
+  <section id="productView" hidden>
+    <p id="pvNotice" role="status" tabindex="-1" hidden></p>
+    <div class="pvgrid" id="pvBody">
+      <nav class="panel" id="rail" aria-label="Filtered products"></nav>
+      <div class="pvmain">
+        <button type="button" class="clear" id="pvBack">← All products</button>
+        <div class="pvhead">
+          <h1 id="pvName" tabindex="-1"></h1>
+          <div class="pmeta" id="pvMeta"></div>
+          <div class="pvprice"><span id="pvPrice"></span><span id="pvChange"></span></div>
+          <div class="pmeta" id="pvAsOf"></div>
+          <div id="pvHeadExtra"></div>
+        </div>
+        <div class="seg" id="pvTabs" role="group" aria-label="Chart range">
+          <button type="button" data-window="1M" aria-pressed="false">1M</button>
+          <button type="button" data-window="3M" aria-pressed="false">3M</button>
+          <button type="button" data-window="6M" aria-pressed="true">6M</button>
+          <button type="button" data-window="YTD" aria-pressed="false">YTD</button>
+          <button type="button" data-window="1Y" aria-pressed="false">1Y</button>
+          <button type="button" data-window="2Y" aria-pressed="false">2Y</button>
+          <button type="button" data-window="MAX" aria-pressed="false">MAX</button>
+        </div>
+        <div class="pvcols">
+          <div class="panel">
+            <div class="chartbox" id="chartbox">
+              <svg id="chart" role="group" tabindex="0" aria-label="Price history chart. Use left and right arrow keys to read values."></svg>
+              <div class="tip" id="tip" hidden></div>
+              <div class="sr" id="srReadout" aria-live="polite"></div>
+            </div>
+            <div id="evCard" hidden>
+              <button type="button" id="evClose" aria-label="Close event">✕</button>
+              <div id="evBody"></div>
+            </div>
+            <div id="pvChartExtra"></div>
+            <details class="data"><summary>Show the last 30 price points as a table</summary><table id="dTable"></table></details>
+          </div>
+          <div class="pvside">
+            <div class="panel evlist" id="evList"></div>
+            <div class="panel" id="pvStats" aria-label="Key stats"></div>
+          </div>
+        </div>
+        <div id="pvExtra"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="overview" id="overview">
   <div class="filters" role="group" aria-label="Filters">
     <div class="seg" id="tiers" role="group" aria-label="Relevance tier"></div>
     <div class="seg" id="langs" role="group" aria-label="Language" hidden></div>
@@ -180,7 +296,6 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
 
   <section class="kpis" id="kpis" aria-label="Summary"></section>
 
-  <div class="main">
     <section class="panel" aria-labelledby="listTitle">
       <div class="panel-head"><h2 id="listTitle">Needs attention</h2><span class="sub" id="listSub"></span></div>
       <div class="tablewrap">
@@ -192,30 +307,29 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
       <div class="empty" id="listEmpty" hidden>No products match these filters.</div>
     </section>
 
-    <section class="panel detail" id="detail" aria-live="polite">
-      <div class="dhead"><h2 id="dName"></h2><div class="pmeta" id="dMeta"></div></div>
-      <div class="stats" id="dStats"></div>
-      <div class="chartbar">
-        <span class="pmeta" id="dRangeLabel">Market price, USD</span>
-        <div class="seg" id="ranges" role="group" aria-label="Chart range"></div>
-      </div>
-      <div class="chartbox" id="chartbox">
-        <svg id="chart" role="img" tabindex="0" aria-label="Price history chart. Use left and right arrow keys to read values."></svg>
-        <div class="tip" id="tip" hidden></div>
-      </div>
-      <details class="data"><summary>Show the last 30 price points as a table</summary><table id="dTable"></table></details>
-    </section>
-  </div>
-
   <section class="panel sets" aria-labelledby="setsTitle">
     <div class="panel-head"><h2 id="setsTitle">Sets, last 24 months</h2><span class="sub">Median 90-day return of each set's single-unit sealed products</span></div>
     <div class="body"><svg id="setsChart" role="img" aria-label="Median 90-day return by set"></svg></div>
     <p class="note" id="setsNote"></p>
   </section>
+  </div>
 
   <footer class="foot">
     <div>
+      <h3>Chart markers</h3>
+      <div id="eventsLegend">
+        <p>Dots on the price line are reprint, restock and supply events; hover the chart for a summary, or click or tap a dot to open the event and read its source.</p>
+        <dl>
+          <div><dt>Filled dot</dt> <dd>an official or retailer announcement; it names its source.</dd></div>
+          <div><dt>Hollow, dashed dot</dt> <dd>a community rumor, unconfirmed.</dd></div>
+          <div><dt>Filled dot with a dashed ring</dt> <dd>confirmed, but includes a rumor.</dd></div>
+          <div><dt>A number on a dot</dt> <dd>events close together share one dot showing their count.</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div>
       <h3>Reading the flags</h3>
+      <p>What the flags beside a product mean.</p>
       <dl>
         <div><dt>Steady decline</dt> <dd>well below its post-release peak, with a consistent 90-day downtrend.</dd></div>
         <div><dt>Breakout</dt> <dd>a large rise over the last 30 days.</dd></div>
@@ -226,24 +340,156 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
     </div>
     <div>
       <h3>Tiers</h3>
-      <p><b>Focus</b>: booster boxes, ETBs, Pokémon Center ETBs, booster bundles, packs and UPCs from sets released in the last 12 months or not yet released. <b>Core</b> extends that to 24 months. <b>Watch</b> is other single-unit sealed product from those sets, plus anything trading at $250 or more. Tiers are judged within each language.</p>
+      <p>Which products each tier holds.</p>
+      <dl>
+        <div><dt>Focus</dt> <dd>booster boxes, ETBs, Pokémon Center ETBs, booster bundles, packs and UPCs from sets released in the last 12 months or not yet released.</dd></div>
+        <div><dt>Core</dt> <dd>extends that to 24 months.</dd></div>
+        <div><dt>Watch</dt> <dd>other single-unit sealed product from those sets, plus anything trading at $250 or more.</dd></div>
+      </dl>
+      <p>Tiers are judged within each language.</p>
       <p>Cases, displays and multi-unit bundles are excluded so every row is one item you can buy.</p>
     </div>
     <div>
-      <h3>Chart markers</h3>
-      <p id="eventsLegend">Vertical markers on the price chart are reprint, restock and supply events; hover the chart for details. A solid marker is an official or retailer announcement and names its source. A hollow, dashed marker is a community rumor, unconfirmed.</p>
-    </div>
-    <div>
       <h3>Data</h3>
-      <p id="prov"></p>
-      <p>Prices are TCGplayer market prices (a rolling average of completed sales), mirrored by TCGCSV. Not financial advice.</p>
-      <p>Confidence is a listing proxy, not a sale count: TCGCSV publishes no sale counts. A price is marked low confidence when it is more than 3 days old, has fewer than 10 observations in the last 30 days, comes from the seed history rather than a TCGplayer market price, sits under half the lowest listing, or sits 25 points or more further above its median current ask than the market as a whole does that day (trailing sales above what the item lists for today, typical while a new release settles).</p>
+      <p>Where the prices come from.</p>
+      <dl>
+        <div><dt>Prices</dt> <dd>TCGplayer market prices (a rolling average of completed sales), mirrored by TCGCSV.</dd></div>
+        <div><dt>Confidence</dt> <dd>a listing proxy, not a sale count: TCGCSV publishes no sale counts. A price is marked low confidence when any of these holds:
+          <ul>
+            <li>it is more than 3 days old</li>
+            <li>it has fewer than 10 observations in the last 30 days</li>
+            <li>it comes from the seed history rather than a TCGplayer market price</li>
+            <li>it sits under half the lowest listing</li>
+            <li>it sits 25 points or more further above its median current ask than the market as a whole does that day (trailing sales above what the item lists for today, typical while a new release settles)</li>
+          </ul>
+        </dd></div>
+        <div><dt>Sources</dt> <dd id="prov"></dd></div>
+      </dl>
+      <p>Not financial advice.</p>
       <p id="build"></p>
     </div>
   </footer>
 </div>
 
 <script type="application/json" id="sealed-data">/*__SEALED_DATA__*/null</script>
+<script id="pure">
+// Plain functions, no DOM access: tests/test_site_js.py runs this text under Node.
+// One payload series entry [days, cents] (days: first offset, then gaps) to [[day_offset, price], ...].
+function decodeSeries(entry) {
+  if (!entry) return [];
+  const [days, cents] = entry;
+  let day = 0;
+  return days.map((gap, i) => { day += gap; return [day, cents[i] / 100]; });
+}
+
+const PV_WINDOW_DAYS = { "1M": 30, "3M": 91, "6M": 182, "1Y": 365, "2Y": 730 };
+const PV_WINDOWS = ["1M", "3M", "6M", "YTD", "1Y", "2Y", "MAX"];
+const PV_DAY_MS = 86400000;
+// "#p=<id>&w=<range>" to {id, <range>}: id a whole number or null, an unknown range is "6M".
+function parseHash(hash) {
+  const q = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+  const id = q.get("p"), range = q.get("w");
+  return { id: /^\d+$/.test(id || "") ? Number(id) : null, window: PV_WINDOWS.includes(range) ? range : "6M" };
+}
+function buildHash(id, win) {
+  return id == null ? "" : "#p=" + id + "&w=" + (PV_WINDOWS.includes(win) ? win : "6M");
+}
+// The exclusive lower bound of a range: a point is inside when its day is greater than this.
+function windowStart(win, asOf, epoch) {
+  if (win === "MAX") return -Infinity;
+  if (win === "YTD") {
+    const epochMs = Date.parse(epoch + "T00:00:00Z");
+    const year = new Date(epochMs + asOf * PV_DAY_MS).getUTCFullYear();
+    return Math.round((Date.UTC(year, 0, 1) - epochMs) / PV_DAY_MS) - 1;
+  }
+  return asOf - (PV_WINDOW_DAYS[win] || PV_WINDOW_DAYS["6M"]);
+}
+function windowPoints(pts, win, asOf, epoch) {
+  const start = windowStart(win, asOf, epoch);
+  return pts.filter((p) => p[0] > start);
+}
+// First point to last point of a range: null under two points; "flat" within 0.05%.
+function windowChange(pts) {
+  if (pts.length < 2) return null;
+  const first = pts[0][1], last = pts[pts.length - 1][1];
+  const usd = last - first, pct = first ? usd / first : 0;
+  return { usd, pct, dir: Math.abs(pct) <= 0.0005 ? "flat" : usd > 0 ? "up" : "down" };
+}
+
+const EVENT_KIND = { reprint: "Reprint", restock: "Restock", pc_drop: "Pokémon Center drop", holiday: "Holiday", other: "Event" };
+const EVENT_STATUS = { official: "official", retailer: "retailer", community_rumor: "rumor, unconfirmed" };
+// The only way a source becomes a link: http(s) URLs pass unchanged, everything else (citations, javascript:, data:, //host) is null.
+function sourceHref(source) {
+  return typeof source === "string" && /^https?:\/\//.test(source) ? source : null;
+}
+// Items [{x, ev}] to dots [{x, events}] ascending by x; neighbours closer than gap pixels share a dot.
+function groupEvents(items, gap) {
+  const groups = [];
+  let lastX = null;
+  for (const item of [...items].sort((a, b) => a.x - b.x)) {
+    if (groups.length && item.x - lastX < gap) groups[groups.length - 1].events.push(item.ev);
+    else groups.push({ x: item.x, events: [item.ev] });
+    lastX = item.x;
+  }
+  return groups;
+}
+// Events of items [{x, ev}] whose dot is within gap pixels of x, nearest first, equal distances in input order.
+function eventsNear(items, x, gap) {
+  return items.map((item, i) => ({ ev: item.ev, dist: Math.abs(x - item.x), i }))
+    .filter((r) => r.dist <= gap)
+    .sort((a, b) => a.dist - b.dist || a.i - b.i)
+    .map((r) => r.ev);
+}
+// The rail's one tab stop: the open product when the rail lists it, else the first row, else null.
+function railTabStop(ids, openId) {
+  return ids.includes(openId) ? openId : ids.length ? ids[0] : null;
+}
+// Event rows [day, kind, status, source, note] inside the range (start < day <= asOf), newest first.
+function eventsInWindow(events, win, asOf, epoch) {
+  const start = windowStart(win, asOf, epoch);
+  return events.filter((ev) => ev[0] > start && ev[0] <= asOf).sort((a, b) => b[0] - a[0]);
+}
+function eventDate(day, epoch) {
+  const when = new Date(Date.parse(epoch + "T00:00:00Z") + day * PV_DAY_MS);
+  return when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+function eventCard(ev, epoch) {
+  const [day, kind, status, source, note] = ev;
+  const href = sourceHref(source);
+  return {
+    kind: EVENT_KIND[kind] || kind, status: EVENT_STATUS[status] || status, date: eventDate(day, epoch), note,
+    href, plain: source && !href ? source : null,
+    missing: status === "community_rumor" && !source ? "unconfirmed rumor, no source" : null,
+  };
+}
+// "rumor" when every event is a community rumor, "mixed" when a rumor sits among confirmed events, else "confirmed".
+function dotKind(events) {
+  const rumors = events.filter((ev) => ev[2] === "community_rumor").length;
+  return rumors === 0 ? "confirmed" : rumors === events.length ? "rumor" : "mixed";
+}
+// The parts of an Events list row: the note is the title (the kind when there is no note); "source ↗" only marks a link.
+function eventRow(ev, epoch) {
+  const c = eventCard(ev, epoch);
+  const title = c.note || c.kind, link = c.href ? ["source ↗"] : [];
+  const meta = [...(c.note ? [c.kind] : []), c.status, ...link].join(" · ");  // the kind is not said twice when it is the title
+  return { date: c.date, title, meta, label: [c.date, title, meta].join(". "), rumor: ev[2] === "community_rumor" };
+}
+// The accessible name of a dot.
+function dotLabel(events, epoch) {
+  if (events.length > 1) {
+    const rumor = { rumor: ", all rumors", mixed: ", includes a rumor" }[dotKind(events)] || "";
+    return events.length + " events" + rumor + ", newest " + eventDate(Math.max(...events.map((ev) => ev[0])), epoch);
+  }
+  const card = eventCard(events[0], epoch);
+  return [card.kind, card.status, card.date.replace(",", "")].join(", ");
+}
+// The text for the screen-reader live region on a chart step: date, price, then each event at that point.
+function readOutText(dateText, priceText, events, epoch) {
+  const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const parts = events.map((ev) => { const c = eventCard(ev, epoch); return [c.kind, c.status, c.note].filter(Boolean).map(capital).join(". "); });
+  return [dateText, priceText, ...parts].join(". ");
+}
+</script>
 <script>
 (() => {
   const D = JSON.parse(document.getElementById("sealed-data").textContent);
@@ -261,6 +507,8 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
   };
   const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const decoded = {};
+  const seriesOf = (pid) => decoded[pid] || (decoded[pid] = decodeSeries(D.series[String(pid)]));
 
   const TYPE = { etb: "ETB", pc_etb: "Pokémon Center ETB", booster_box: "Booster box", booster_bundle: "Booster bundle",
     booster_pack: "Booster pack", upc: "Ultra-Premium Collection", premium_collection: "Premium collection",
@@ -283,12 +531,12 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
   const dirClass = (v) => v == null ? "nil" : v > 0.0005 ? "up" : v < -0.0005 ? "down" : "";
   const dateOf = (d) => new Date(EPOCH + d * DAY);
   const fmtDate = (d) => dateOf(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  const EVENT_KIND = { reprint: "Reprint", restock: "Restock", pc_drop: "Pokémon Center drop", holiday: "Holiday", other: "Event" };
-  const EVENT_STATUS = { official: "official", retailer: "retailer", community_rumor: "rumor, unconfirmed" };
-  const eventText = ([day, kind, status, source, note]) =>  // payload row (C4); the status word is always shown
-    [EVENT_KIND[kind] || kind, EVENT_STATUS[status] || status, fmtDate(day), note, source && "source: " + source].filter(Boolean).join(" · ");
+  const eventText = (ev) => {  // payload row (C4); the status word is always shown; the source is plain text here
+    const c = eventCard(ev, D.meta.epoch);
+    return [c.kind, c.status, c.date, c.note, ev[3] && "source: " + ev[3]].filter(Boolean).join(" · ");
+  };
 
-  const state = { tier: "focus", set: "", flag: "", sel: null, range: "all", lang: "en" };
+  const state = { tier: "focus", set: "", flag: "", open: null, win: "6M", scrollY: 0, card: null, opener: null, lang: "en" };
   try { const t = localStorage.getItem("sealed-pulse-tier"); if (t) state.tier = t; } catch (e) {}
   try { const l = localStorage.getItem("sealed-pulse-lang"); if (l && LANG[l] && D.products.some((p) => p.lang === l)) state.lang = l; } catch (e) {}
 
@@ -371,7 +619,7 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
   }
 
   function sparkline(pid) {
-    const pts = (D.series[pid] || []).filter((p) => p[0] > ASOF - 90);
+    const pts = seriesOf(pid).filter((p) => p[0] > ASOF - 90);
     const W = 84, H = 26, svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "spark", "aria-hidden": "true" });
     if (pts.length < 2) return svg;
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -391,31 +639,25 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
     const rows = visible(), tb = $("list").querySelector("tbody"); tb.replaceChildren();
     $("listEmpty").hidden = rows.length > 0;
     $("listSub").textContent = `${rows.length} product${rows.length === 1 ? "" : "s"}` + (state.flag ? ` · ${FLAG[state.flag].label}` : "");
-    if (!rows.find((p) => p.id === state.sel)) state.sel = rows.length ? rows[0].id : null;
     for (const p of rows) {
-      const tr = h("tr", "row"); tr.tabIndex = 0; tr.setAttribute("aria-selected", String(p.id === state.sel));
+      const tr = h("tr", "row"); tr.tabIndex = 0;
       const name = h("td"); const nm = h("div", "pname", p.name); nm.appendChild(h("div", "pmeta", `${p.set} · ${TYPE[p.type] || p.type}`));
       if (p.flags.length) { const fw = h("div", "flags"); p.flags.forEach((f) => FLAG[f] && fw.appendChild(chip(f))); nm.appendChild(fw); }
       name.appendChild(nm);
-      const cell = (v, fmt, cls) => { const td = h("td", cls, fmt(v)); return td; };
+      const cell = (v, fmt, cls, label) => { const td = h("td", cls, fmt(v)); if (label) td.setAttribute("data-label", label); return td; };
       const sp = h("td"); sp.appendChild(sparkline(String(p.id)));
-      tr.append(name, cell(p.price, usd), cell(p.r30, pct, dirClass(p.r30)), cell(p.r90, pct, dirClass(p.r90)),
-        cell(p.dd, pct, p.dd == null ? "nil" : p.dd <= -0.005 ? "down" : ""), sp);
-      const pick = () => { state.sel = p.id; tb.querySelectorAll("tr").forEach((r) => r.setAttribute("aria-selected", "false")); tr.setAttribute("aria-selected", "true"); renderDetail(); };
+      tr.append(name, cell(p.price, usd), cell(p.r30, pct, dirClass(p.r30), "30D"), cell(p.r90, pct, dirClass(p.r90), "90D"),
+        cell(p.dd, pct, p.dd == null ? "nil" : p.dd <= -0.005 ? "down" : "", "PEAK"), sp);
+      tr.dataset.id = p.id;
+      const pick = () => { state.scrollY = window.scrollY; go(p.id, "push"); };
       tr.addEventListener("click", pick);
       tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
       tb.appendChild(tr);
     }
   }
 
-  // ---- detail
-  function renderRanges() {
-    const box = $("ranges"); box.replaceChildren();
-    for (const [k, label] of [["90", "3M"], ["180", "6M"], ["all", "All"]]) {
-      const b = h("button", null, label); b.type = "button"; b.setAttribute("aria-pressed", String(state.range === k));
-      b.addEventListener("click", () => { state.range = k; renderRanges(); renderChart(); }); box.appendChild(b);
-    }
-  }
+  // ---- product view
+  const windowOf = (p) => windowPoints(seriesOf(p.id), state.win, ASOF, D.meta.epoch);
   function stat(k, v, s, cls) {
     const d = h("div", "stat"); d.append(h("div", "k", k), h("div", "v " + (cls || ""), v)); if (s) d.appendChild(h("div", "s", s)); return d;
   }
@@ -424,14 +666,20 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
     if (p.conf === "low") d.appendChild(h("span", "chip", "Low confidence"));
     return d;
   }
-  function renderDetail() {
-    const p = D.products.find((x) => x.id === state.sel);
-    const dn = $("dName"), dm = $("dMeta"), ds = $("dStats");
-    ds.replaceChildren(); dm.replaceChildren();
-    if (!p) { dn.textContent = "Select a product"; $("chart").replaceChildren(); return; }
-    dn.textContent = p.name;
+  function renderHeader(p) {
+    const dm = $("pvMeta"); dm.replaceChildren();
+    $("pvName").textContent = p.name;
     dm.append(document.createTextNode(`${p.set} · ${TYPE[p.type] || p.type} · TCGplayer #${p.id}` + (p.dsr != null ? (p.dsr < 0 ? ` · releases in ${-p.dsr} days` : ` · ${p.dsr} days since release`) : "")));
     if (p.url) { dm.appendChild(document.createTextNode(" · ")); const a = h("a", null, "View on TCGplayer ↗"); a.href = p.url; a.target = "_blank"; a.rel = "noopener"; dm.appendChild(a); }
+    $("pvPrice").textContent = usd(p.price);
+    const ch = windowChange(windowOf(p)), pc = $("pvChange");
+    pc.className = ch ? (ch.dir === "flat" ? "" : ch.dir) : "nil";
+    pc.textContent = ch ? (ch.usd > 0 ? "+" : ch.usd < 0 ? "−" : "") + usd(Math.abs(ch.usd)) + " (" + pct(ch.pct, 2) + ")" : "—";
+    $("pvAsOf").textContent = "TCGplayer market price · as of " + fmtDate(ASOF);
+    $("pvTabs").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.window === state.win)));
+  }
+  function renderStats(p) {
+    const ds = $("pvStats"); ds.replaceChildren();
     ds.append(
       priceStat(p),
       stat("Listing range", p.lo == null || p.hi == null ? "—" : `${usd(p.lo)} – ${usd(p.hi)}`,
@@ -467,11 +715,125 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
         if (c) ds.appendChild(stat(label, usd(c[4]), `${usd(c[0])} gross − fees ${usd(c[1])} − postage ${usd(c[2])} − lot ${usd(c[3])}`));
       }
     }
-    const pts = D.series[String(p.id)] || [];
-    const t = $("dTable"); t.replaceChildren();
-    for (const [d, v] of pts.slice(-30).reverse()) { const tr = h("tr"); tr.append(h("td", null, fmtDate(d)), h("td", null, usd(v))); t.appendChild(tr); }
-    renderChart();
   }
+  function renderTable(p) {
+    const t = $("dTable"); t.replaceChildren();
+    for (const [d, v] of seriesOf(p.id).slice(-30).reverse()) { const tr = h("tr"); tr.append(h("td", null, fmtDate(d)), h("td", null, usd(v))); t.appendChild(tr); }
+  }
+  function renderRail(p) {
+    const rail = $("rail"), kept = rail.scrollTop; rail.replaceChildren();
+    const stop = railTabStop(visible().map((q) => q.id), p.id);
+    for (const q of visible()) {
+      const b = h("button", "railrow"); b.type = "button"; b.dataset.id = q.id;
+      b.tabIndex = q.id === stop ? 0 : -1;  // the rail is one tab stop
+      if (q.id === p.id) b.setAttribute("aria-current", "true");
+      const name = h("span", "rn");
+      const top = q.flags.filter((f) => FLAG[f]).sort((a, c) => FLAG[c].w - FLAG[a].w)[0];
+      if (top) { const dot = h("i"); dot.style.background = `var(${FLAG[top].color})`; dot.title = FLAG[top].label; name.appendChild(dot); }
+      name.appendChild(document.createTextNode(q.name));
+      b.append(name, h("span", null, usd(q.price)), h("span", dirClass(q.r30), pct(q.r30)));
+      b.addEventListener("click", () => { go(q.id, "replace"); focusRailRow(q.id); });
+      rail.appendChild(b);
+    }
+    rail.scrollTop = kept;  // centre the open row only when it is out of view, so a click does not move the rows
+    const cur = rail.querySelector('[aria-current="true"]');
+    if (cur && (cur.offsetTop < kept || cur.offsetTop + cur.offsetHeight > kept + rail.clientHeight)) rail.scrollTop = cur.offsetTop - rail.clientHeight / 2;
+  }
+  const focusRailRow = (id) => $("rail").querySelector(`[data-id="${id}"]`).focus({ preventScroll: true });
+  function renderView(p) {
+    closeCard(); renderHeader(p); renderStats(p); renderTable(p); renderRail(p); renderChart(); renderEvents(p);
+    document.dispatchEvent(new CustomEvent("sealed:view", { detail: { id: p.id, win: state.win } }));
+  }
+
+  // ---- events: dots on the line, the card below the chart, the list under it (text only, never markup)
+  function markSelected() {
+    if (!chartState) return;
+    for (const d of chartState.dots) d.node.classList.toggle("sel", !!state.card && d.events.some((ev) => state.card.includes(ev)));
+  }
+  function openCard(events, opener) {
+    state.card = events; state.opener = opener;
+    const body = $("evBody"); body.replaceChildren();
+    for (const ev of events) {
+      const c = eventCard(ev, D.meta.epoch), item = h("div", "evitem");
+      item.append(h("b", null, `${c.kind} · ${c.status}`), h("div", null, c.date));
+      if (c.note) item.appendChild(h("div", null, c.note));
+      if (c.href) {
+        const a = h("a", null, "Read source ↗"); a.href = c.href; a.target = "_blank"; a.rel = "noopener noreferrer"; item.appendChild(a);
+      } else if (c.plain) item.appendChild(h("div", "pmeta", "Source: " + c.plain));
+      else if (c.missing) item.appendChild(h("div", "pmeta", c.missing));
+      body.appendChild(item);
+    }
+    $("evCard").hidden = false; markSelected();
+  }
+  function closeCard(refocus) {  // refocus: the user dismissed it, so focus goes back to the dot or row that opened it
+    const opener = state.opener, events = state.card;
+    state.card = null; state.opener = null; $("evCard").hidden = true; markSelected();
+    if (!refocus || !events) return;
+    // a redraw replaces the dots, so the opener may be gone: find the dot that now holds the event, else the chart
+    const dot = chartState && chartState.dots.find((d) => d.node.isConnected && d.events.some((ev) => events.includes(ev)));
+    (opener && opener.isConnected ? opener : dot ? dot.node : $("chart")).focus({ preventScroll: true });
+  }
+  function renderEvents(p) {
+    const box = $("evList"); box.replaceChildren();
+    const rows = eventsInWindow(D.events[String(p.id)] || [], state.win, ASOF, D.meta.epoch);
+    box.hidden = !rows.length;
+    if (!rows.length) return;
+    box.appendChild(h("h3", "pmeta evhead", "Events in this range"));
+    for (const ev of rows) {
+      const r = eventRow(ev, D.meta.epoch), b = h("button", "evrow" + (r.rumor ? " rumor" : ""));
+      b.setAttribute("aria-label", r.label);
+      b.append(h("span", "evdate", r.date), h("span", "evtitle", r.title), h("span", "evmeta", r.meta));
+      b.type = "button"; b.addEventListener("click", () => openCard([ev], b)); box.appendChild(b);
+    }
+  }
+  $("evClose").addEventListener("click", () => closeCard(true));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.card) closeCard(true); });
+
+  // ---- routing: #p=<id>&w=<window>; opening from the list pushes one entry, switching inside the view replaces it
+  function go(id, mode) {
+    const hash = buildHash(id, state.win);
+    if (mode === "push") history.pushState({ pv: 1 }, "", hash); else history.replaceState(history.state, "", hash);
+    route();
+  }
+  function route() {
+    const { id, window: win } = parseHash(location.hash);
+    const p = id == null ? null : D.products.find((x) => x.id === id), was = state.open;
+    state.win = win; state.open = p ? p.id : null;
+    $("productView").hidden = id == null;
+    $("pvNotice").hidden = id == null || !!p;
+    if (!$("pvNotice").hidden) $("pvNotice").textContent = "No product with id " + id + " on this page; showing all products.";
+    $("pvBody").hidden = !p;
+    $("overview").hidden = !!p;
+    if (p) {
+      renderView(p);
+      if (was == null) { window.scrollTo(0, 0); $("pvName").focus({ preventScroll: true }); }
+    } else {
+      if (was != null) { renderList(); renderSets(); }
+      if (!$("pvNotice").hidden) { window.scrollTo(0, 0); $("pvNotice").focus({ preventScroll: true }); }  // the notice is at the top: show it and let a screen reader read it, not the list's saved scroll
+      else if (was != null) {
+        window.scrollTo(0, state.scrollY);
+        const row = $("list").querySelector(`tr[data-id="${was}"]`);
+        if (row) { row.scrollIntoView({ block: "nearest" }); row.focus({ preventScroll: true }); }
+      }
+    }
+  }
+  $("pvBack").addEventListener("click", () => {
+    if (history.state && history.state.pv) { history.back(); return; }
+    history.replaceState(null, "", location.pathname + location.search); route();
+  });
+  $("pvTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    state.win = b.dataset.window; go(state.open, "replace");
+  });
+  $("rail").addEventListener("keydown", (e) => {
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (!step) return;
+    e.preventDefault();
+    const from = e.target.closest("[data-id]"), at = from ? from.dataset.id : String(state.open);  // the focused row, which may not be the open product
+    const rows = visible(), i = rows.findIndex((q) => String(q.id) === at);
+    const next = rows[Math.max(0, Math.min(rows.length - 1, i < 0 ? 0 : i + step))]; if (!next || String(next.id) === at && next.id === state.open) return;  // the ends do nothing, unless the end row is a fallback that is not the open product
+    go(next.id, "replace"); focusRailRow(next.id);
+  });
+  window.addEventListener("popstate", route);
 
   function niceStep(span, n) {
     const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), r = raw / mag;
@@ -480,19 +842,22 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
   let chartState = null;
   function renderChart() {
     const svg = $("chart"), tip = $("tip"); svg.replaceChildren(); tip.hidden = true;
-    const p = D.products.find((x) => x.id === state.sel); if (!p) return;
-    let pts = D.series[String(p.id)] || [];
-    if (state.range !== "all") pts = pts.filter((q) => q[0] > ASOF - Number(state.range));
-    const W = Math.max(300, $("chartbox").clientWidth - 16), H = 260, m = { l: 52, r: 64, t: 22, b: 28 };
+    $("srReadout").textContent = "";  // never keep another product's read-out
+    for (const name of ["data-x0", "data-x1", "data-left", "data-right"]) svg.removeAttribute(name);  // the frame is published only when drawn
+    const p = D.products.find((x) => x.id === state.open); if (!p) return;
+    const pts = windowOf(p);
+    const W = Math.max(300, $("chartbox").clientWidth - 16), H = matchMedia("(min-width: 980px)").matches ? 420 : 300, m = { l: 52, r: 64, t: 22, b: 28 };
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     if (pts.length < 2) { const tx = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", fill: css("--muted"), "font-size": 13 }, svg); tx.textContent = "Not enough history yet"; chartState = null; return; }
+    const dirVar = { up: "--good", down: "--down", flat: "--ink-2" }[windowChange(pts).dir];
     const x0 = pts[0][0], evDays = (D.events[String(p.id)] || []).map((ev) => ev[0]).filter((d) => d <= ASOF);
     const x1 = Math.max(pts[pts.length - 1][0], x0 + 1, ...evDays);
+    svg.setAttribute("data-x0", x0); svg.setAttribute("data-x1", x1); svg.setAttribute("data-left", m.l); svg.setAttribute("data-right", m.r);
     let lo = Math.min(...pts.map((q) => q[1])), hi = Math.max(...pts.map((q) => q[1]));
     const pad = (hi - lo) * 0.08 || hi * 0.05 || 1; lo = Math.max(0, lo - pad); hi = hi + pad;
     const step = niceStep(hi - lo, 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
     const X = (d) => m.l + (d - x0) / (x1 - x0) * (W - m.l - m.r), Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
-    const ink2 = css("--ink-2"), muted = css("--muted"), grid = css("--grid"), axis = css("--axis"), acc = css("--accent"), surf = css("--surface");
+    const ink2 = css("--ink-2"), muted = css("--muted"), grid = css("--grid"), axis = css("--axis"), acc = css(dirVar), surf = css("--surface");
     for (let v = lo; v <= hi + 1e-9; v += step) {
       el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === lo ? axis : grid, "stroke-width": 1 }, svg);
       const t = el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", fill: muted, "font-size": 11, "font-variant-numeric": "tabular-nums" }, svg);
@@ -506,7 +871,7 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
       const t = el("text", { x: X(d), y: H - 8, "text-anchor": "middle", fill: muted, "font-size": 11 }, svg);
       t.textContent = dt.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) + (dt.getUTCMonth() === 0 ? " " + dt.getUTCFullYear() : ""); });
     const line = pts.map((q, i) => `${i ? "L" : "M"}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join("");
-    el("path", { d: `${line}L${X(pts[pts.length - 1][0]).toFixed(1)},${Y(lo)}L${X(pts[0][0]).toFixed(1)},${Y(lo)}Z`, fill: css("--accent-wash"), stroke: "none" }, svg);
+    el("path", { d: `${line}L${X(pts[pts.length - 1][0]).toFixed(1)},${Y(lo)}L${X(pts[0][0]).toFixed(1)},${Y(lo)}Z`, fill: acc, "fill-opacity": 0.12, stroke: "none" }, svg);
     el("path", { d: line, fill: "none", stroke: acc, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
     // peak marker (smoothed post-release peak from the metrics layer)
     if (p.dsp != null) {
@@ -518,16 +883,12 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
         t.textContent = "Peak " + fmtDate(best[0]).replace(/, \d{4}$/, "");
       }
     }
-    // event markers (config/events.csv, C4): a rumor is hollow and dashed, never drawn as a confirmed event
-    const evAt = new Map();  // index of the nearest price point -> events shown in its tip
-    for (const ev of D.events[String(p.id)] || []) {
-      const day = ev[0]; if (day < x0 || day > x1) continue;
-      const g = el("g", { class: `ev ev-${ev[2]}` }, svg);
-      el("line", { x1: X(day), x2: X(day), y1: m.t, y2: H - m.b }, g);
-      el("circle", { cx: X(day), cy: m.t, r: 3.5 }, g);
-      el("title", {}, g).textContent = eventText(ev);
-      let near = 0; for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i][0] - day) < Math.abs(pts[near][0] - day)) near = i;
-      evAt.set(near, [...(evAt.get(near) || []), ev]);
+    // events (config/events.csv, C4): each lands on the nearest price point; the dots are drawn after the pointer layer
+    const evItems = [], nearOf = new Map();  // evItems: each event's dot x, for the read-out; nearOf: its nearest price point, read only for the dot's position (not the read-out's source)
+    for (const ev of eventsInWindow(D.events[String(p.id)] || [], state.win, ASOF, D.meta.epoch)) {
+      let near = 0; for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i][0] - ev[0]) < Math.abs(pts[near][0] - ev[0])) near = i;
+      nearOf.set(ev, near);
+      evItems.push({ x: X(pts[near][0]), ev });
     }
     const last = pts[pts.length - 1];
     el("circle", { cx: X(last[0]), cy: Y(last[1]), r: 4, fill: acc, stroke: surf, "stroke-width": 2 }, svg);
@@ -537,7 +898,21 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
     const cross = el("line", { y1: m.t, y2: H - m.b, stroke: ink2, "stroke-width": 1, visibility: "hidden" }, svg);
     const dot = el("circle", { r: 4, fill: acc, stroke: surf, "stroke-width": 2, visibility: "hidden" }, svg);
     el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
-    chartState = { pts, X, Y, W, cross, dot, idx: pts.length - 1, evAt };
+    const dots = groupEvents(evItems, 10).map((grp) => {
+      const at = nearOf.get(grp.events[0]);  // the group sits at the x of its first event's nearest point
+      const kind = dotKind(grp.events), cy = Y(pts[at][1]), many = grp.events.length > 1;
+      const style = { rumor: "community_rumor", mixed: "mixed" }[kind] || "official";
+      const node = el("g", { class: `ev ev-${style}`, role: "button", tabindex: 0, "aria-label": dotLabel(grp.events, D.meta.epoch), "aria-description": grp.events.map((ev) => eventText(ev)).join("; ") }, svg);
+      el("circle", { class: "evhit", cx: grp.x, cy, r: 12 }, node);
+      if (kind === "mixed") el("circle", { class: "ring", cx: grp.x, cy, r: 11 }, node);
+      el("circle", { class: "dot", cx: grp.x, cy, r: many ? 8 : 5 }, node);
+      if (many) el("text", { x: grp.x, y: cy + 3.5, "text-anchor": "middle" }, node).textContent = String(grp.events.length);
+      node.addEventListener("click", () => openCard(grp.events, node));
+      node.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCard(grp.events, node); } });
+      return { node, events: grp.events };
+    });
+    chartState = { pts, X, Y, W, cross, dot, idx: pts.length - 1, evItems, dots };
+    markSelected();
   }
   function showAt(i) {
     const c = chartState; if (!c) return;
@@ -545,7 +920,7 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
     const [d, v] = c.pts[i], x = c.X(d), y = c.Y(v), svg = $("chart"), tip = $("tip");
     c.cross.setAttribute("x1", x); c.cross.setAttribute("x2", x); c.cross.setAttribute("visibility", "visible");
     c.dot.setAttribute("cx", x); c.dot.setAttribute("cy", y); c.dot.setAttribute("visibility", "visible");
-    tip.replaceChildren(h("b", null, usd(v)), h("span", null, fmtDate(d)), ...(c.evAt.get(i) || []).map((ev) => h("span", "tipev", eventText(ev))));
+    tip.replaceChildren(h("b", null, usd(v)), h("span", null, fmtDate(d)), ...eventsNear(c.evItems, x, 10).map((ev) => h("span", "tipev", eventText(ev))));
     tip.hidden = false;
     const scale = svg.clientWidth / c.W, px = x * scale + 8, tw = tip.offsetWidth;
     tip.style.left = (px + tw + 12 > svg.clientWidth ? px - tw - 16 : px + 12) + "px";
@@ -562,9 +937,11 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
   $("chart").addEventListener("focus", () => chartState && showAt(chartState.idx));
   $("chart").addEventListener("blur", hideTip);
   $("chart").addEventListener("keydown", (e) => {
-    if (!chartState) return;
-    if (e.key === "ArrowLeft") { e.preventDefault(); showAt(chartState.idx - 1); }
-    if (e.key === "ArrowRight") { e.preventDefault(); showAt(chartState.idx + 1); }
+    if (!chartState || e.target !== $("chart")) return;  // keys on a focused dot are not chart reading keys
+    const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (!step) return;
+    e.preventDefault(); showAt(chartState.idx + step);
+    const c = chartState, [d, v] = c.pts[c.idx];  // pointer moves never speak: only a key step feeds the live region
+    $("srReadout").textContent = readOutText(fmtDate(d), usd(v), eventsNear(c.evItems, c.X(d), 10), D.meta.epoch);
   });
 
   // ---- sets: diverging bars of median 90-day return
@@ -603,10 +980,13 @@ footer.foot p { margin: 0 0 6px; max-width: 70ch; }
   }
 
   function renderAll(resetSets = true) {
-    renderLangs(); renderTiers(); if (resetSets) renderSetSelect(); renderKpis(); renderList(); renderDetail();
+    renderLangs(); renderTiers(); if (resetSets) renderSetSelect(); renderKpis(); renderList();
   }
-  renderRanges(); renderAll(); renderSets();
-  let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { renderChart(); renderSets(); }, 120); });
+  renderAll(); renderSets(); route();
+  let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => {
+    if (!chartState || chartState.W !== Math.max(300, $("chartbox").clientWidth - 16)) renderChart();  // opening a product already drew it at this width
+    if (!$("overview").hidden) renderSets();
+  }, 120); });
   ro.observe($("chartbox"));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderList(); renderChart(); renderSets(); });
   new MutationObserver(() => { renderList(); renderChart(); renderSets(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

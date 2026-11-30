@@ -14,6 +14,7 @@ import requests
 BASE_URL = "https://tcgcsv.com"
 POKEMON_CATEGORY_ID = 3
 USER_AGENT = "sealed-tracker/0.1 (personal research; private repo)"
+REQUEST_DELAY_S = 0.25
 
 
 class TcgcsvError(RuntimeError):
@@ -24,7 +25,7 @@ class TcgcsvClient:
     def __init__(
         self,
         session: requests.Session | None = None,
-        delay_s: float = 0.25,
+        delay_s: float = REQUEST_DELAY_S,
         retries: int = 3,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
